@@ -7,6 +7,7 @@ import com.example.scheduledevelop.user.dto.UserUpdateRequestDto;
 import com.example.scheduledevelop.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +33,7 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping("/signup")
-    public ResponseEntity<UserResponseDto> signup(@RequestBody UserSignupRequestDto request) {
+    public ResponseEntity<UserResponseDto> signup(@Valid @RequestBody UserSignupRequestDto request) {
         UserResponseDto response = userService.signup(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -50,7 +51,7 @@ public class UserController {
     @PatchMapping("/{userId}")
     public ResponseEntity<UserResponseDto> updateUser(
             @PathVariable Long userId,
-            @RequestBody UserUpdateRequestDto request,
+            @Valid @RequestBody UserUpdateRequestDto request,
             HttpServletRequest httpServletRequest
     ) {
         Long loginUserId = extractLoginUserId(httpServletRequest);

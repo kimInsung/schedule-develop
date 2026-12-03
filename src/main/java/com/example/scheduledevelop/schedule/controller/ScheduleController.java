@@ -7,6 +7,7 @@ import com.example.scheduledevelop.schedule.dto.ScheduleUpdateRequestDto;
 import com.example.scheduledevelop.schedule.service.ScheduleService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +34,7 @@ public class ScheduleController {
 
     @PostMapping
     public ResponseEntity<ScheduleResponseDto> createSchedule(
-            @RequestBody ScheduleCreateRequestDto request,
+            @Valid @RequestBody ScheduleCreateRequestDto request,
             HttpServletRequest httpServletRequest
     ) {
         Long loginUserId = extractLoginUserId(httpServletRequest);
@@ -54,7 +55,7 @@ public class ScheduleController {
     @PatchMapping("/{scheduleId}")
     public ResponseEntity<ScheduleResponseDto> updateSchedule(
             @PathVariable Long scheduleId,
-            @RequestBody ScheduleUpdateRequestDto request,
+            @Valid @RequestBody ScheduleUpdateRequestDto request,
             HttpServletRequest httpServletRequest
     ) {
         Long loginUserId = extractLoginUserId(httpServletRequest);

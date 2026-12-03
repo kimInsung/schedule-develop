@@ -7,6 +7,7 @@ import com.example.scheduledevelop.user.dto.LoginResponseDto;
 import com.example.scheduledevelop.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +27,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDto> login(
-            @RequestBody LoginRequestDto request,
+            @Valid @RequestBody LoginRequestDto request,
             HttpServletRequest httpServletRequest
     ) {
         LoginResponseDto response = userService.login(request);

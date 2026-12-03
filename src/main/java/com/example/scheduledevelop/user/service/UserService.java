@@ -1,5 +1,6 @@
 package com.example.scheduledevelop.user.service;
 
+import com.example.scheduledevelop.common.config.PasswordEncoder;
 import com.example.scheduledevelop.common.exception.BadRequestException;
 import com.example.scheduledevelop.common.exception.ConflictException;
 import com.example.scheduledevelop.common.exception.ForbiddenException;
@@ -34,10 +35,10 @@ public class UserService {
     private static final int MAX_FIELD_LENGTH = 255;
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     /**
-     * Registers a new user after explicit conditional validation and duplicate email verification.
-     * Stores password as plaintext for now; password encoding will be introduced in Lv 6.
+     * Registers a new user after validation, duplicate email verification, and BCrypt password hashing.
      */
     @Transactional
     public UserResponseDto signup(UserSignupRequestDto request) {
@@ -46,7 +47,7 @@ public class UserService {
         }
 
         validateUsername(request.getUsername(), "유저명은 필수 입력값입니다.");
-        validateEmail(request.getEmail());
+        validateEmail(request.getEmail(), "이메일은 필수 입력값입니다.");
         validateSignupPassword(request.getPassword());
 
         String normalizedEmail = normalizeEmail(request.getEmail());
@@ -54,13 +55,14 @@ public class UserService {
             throw new ConflictException("이미 사용 중인 이메일입니다.");
         }
 
-        User user = new User(request.getUsername(), normalizedEmail, request.getPassword());
+        String encodedPassword = passwordEncoder.encode(request.getPassword());
+        User user = new User(request.getUsername(), normalizedEmail, encodedPassword);
         User savedUser = userRepository.save(user);
         return UserResponseDto.from(savedUser);
     }
 
     /**
-     * Authenticates a user by email and password, returning safe user details for session storage.
+     * Authenticates a user by email and BCrypt password verification, returning safe user details for session storage.
      */
     @Transactional(readOnly = true)
     public LoginResponseDto login(LoginRequestDto request) {
@@ -68,7 +70,7 @@ public class UserService {
             throw new BadRequestException("요청 본문이 비어 있습니다.");
         }
 
-        validateEmail(request.getEmail());
+        validateEmail(request.getEmail(), "이메일은 필수 입력값입니다.");
         if (request.getPassword() == null || request.getPassword().isBlank()) {
             throw new BadRequestException("비밀번호는 필수 입력값입니다.");
         }
@@ -77,8 +79,8 @@ public class UserService {
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new UnauthorizedException("이메일 또는 비밀번호가 일치하지 않습니다."));
 
-        // Compare password explicitly without revealing whether email or password failed.
-        if (!Objects.equals(user.getPassword(), request.getPassword())) {
+        // Verify password hash without revealing whether email or password failed.
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new UnauthorizedException("이메일 또는 비밀번호가 일치하지 않습니다.");
         }
 
@@ -118,7 +120,7 @@ public class UserService {
 
         String normalizedEmail = null;
         if (request.getEmail() != null) {
-            validateEmail(request.getEmail());
+            validateEmail(request.getEmail(), "이메일은 공백일 수 없습니다.");
             normalizedEmail = normalizeEmail(request.getEmail());
             String currentEmail = normalizeEmail(user.getEmail());
             if (!Objects.equals(currentEmail, normalizedEmail) && userRepository.existsByEmail(normalizedEmail)) {
@@ -170,9 +172,9 @@ public class UserService {
         }
     }
 
-    private void validateEmail(String email) {
+    private void validateEmail(String email, String blankMessage) {
         if (email == null || email.isBlank()) {
-            throw new BadRequestException("이메일은 필수 입력값입니다.");
+            throw new BadRequestException(blankMessage);
         }
         if (email.length() > MAX_FIELD_LENGTH || !EMAIL_PATTERN.matcher(email).matches()) {
             throw new BadRequestException("올바른 이메일 형식이 아닙니다.");
