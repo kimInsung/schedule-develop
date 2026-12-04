@@ -1,8 +1,10 @@
 package com.example.scheduledevelop.user.service;
 
+import com.example.scheduledevelop.comment.repository.CommentRepository;
 import com.example.scheduledevelop.common.config.PasswordEncoder;
 import com.example.scheduledevelop.common.exception.BadRequestException;
 import com.example.scheduledevelop.common.exception.UnauthorizedException;
+import com.example.scheduledevelop.schedule.repository.ScheduleRepository;
 import com.example.scheduledevelop.user.dto.LoginRequestDto;
 import com.example.scheduledevelop.user.dto.LoginResponseDto;
 import com.example.scheduledevelop.user.dto.UserResponseDto;
@@ -37,13 +39,19 @@ class UserServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ScheduleRepository scheduleRepository;
+
+    @Mock
+    private CommentRepository commentRepository;
+
     private PasswordEncoder passwordEncoder;
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new PasswordEncoder();
-        userService = new UserService(userRepository, passwordEncoder);
+        userService = new UserService(userRepository, passwordEncoder, scheduleRepository, commentRepository);
     }
 
     @Test

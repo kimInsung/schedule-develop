@@ -1,11 +1,13 @@
 package com.example.scheduledevelop.user.service;
 
+import com.example.scheduledevelop.comment.repository.CommentRepository;
 import com.example.scheduledevelop.common.config.PasswordEncoder;
 import com.example.scheduledevelop.common.exception.BadRequestException;
 import com.example.scheduledevelop.common.exception.ConflictException;
 import com.example.scheduledevelop.common.exception.ForbiddenException;
 import com.example.scheduledevelop.common.exception.NotFoundException;
 import com.example.scheduledevelop.common.exception.UnauthorizedException;
+import com.example.scheduledevelop.schedule.repository.ScheduleRepository;
 import com.example.scheduledevelop.user.dto.LoginRequestDto;
 import com.example.scheduledevelop.user.dto.LoginResponseDto;
 import com.example.scheduledevelop.user.dto.UserResponseDto;
@@ -36,6 +38,8 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ScheduleRepository scheduleRepository;
+    private final CommentRepository commentRepository;
 
     /**
      * Registers a new user after validation, duplicate email verification, and BCrypt password hashing.
@@ -135,7 +139,8 @@ public class UserService {
     }
 
     /**
-     * Deletes a user account after verifying authentication, existence, and ownership.
+     * Deletes a user account (and the comments/schedules that reference it) after verifying
+     * authentication, existence, and ownership.
      */
     @Transactional
     public void deleteUser(Long userId, Long loginUserId) {
@@ -143,6 +148,11 @@ public class UserService {
         User user = findUserOrThrow(userId);
         validateOwnership(user, loginUserId, "본인의 계정만 삭제할 수 있습니다.");
 
+        // FK-safe order (children before parents): comments written by the user, comments on the user's
+        // schedules, the user's schedules, and finally the user row itself.
+        commentRepository.deleteAllByUserId(userId);
+        commentRepository.deleteAllByScheduleUserId(userId);
+        scheduleRepository.deleteAllByUserId(userId);
         userRepository.delete(user);
     }
 
