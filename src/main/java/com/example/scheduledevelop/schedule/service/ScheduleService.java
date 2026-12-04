@@ -1,10 +1,13 @@
 package com.example.scheduledevelop.schedule.service;
 
+import com.example.scheduledevelop.comment.repository.CommentRepository;
+import com.example.scheduledevelop.common.dto.PageResponseDto;
 import com.example.scheduledevelop.common.exception.BadRequestException;
 import com.example.scheduledevelop.common.exception.ForbiddenException;
 import com.example.scheduledevelop.common.exception.NotFoundException;
 import com.example.scheduledevelop.common.exception.UnauthorizedException;
 import com.example.scheduledevelop.schedule.dto.ScheduleCreateRequestDto;
+import com.example.scheduledevelop.schedule.dto.SchedulePageResponseDto;
 import com.example.scheduledevelop.schedule.dto.ScheduleResponseDto;
 import com.example.scheduledevelop.schedule.dto.ScheduleUpdateRequestDto;
 import com.example.scheduledevelop.schedule.entity.Schedule;
@@ -12,6 +15,8 @@ import com.example.scheduledevelop.schedule.repository.ScheduleRepository;
 import com.example.scheduledevelop.user.entity.User;
 import com.example.scheduledevelop.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +35,7 @@ public class ScheduleService {
 
     private final ScheduleRepository scheduleRepository;
     private final UserRepository userRepository;
+    private final CommentRepository commentRepository;
 
     /**
      * Creates a schedule associated with the currently authenticated session user.
@@ -60,6 +66,17 @@ public class ScheduleService {
         Schedule schedule = new Schedule(user, request.getTitle(), request.getContents());
         Schedule savedSchedule = scheduleRepository.save(schedule);
         return ScheduleResponseDto.from(savedSchedule);
+    }
+
+    /**
+     * Retrieves one page of schedules (title, contents, commentCount, username, timestamps) via a single
+     * projection query. Only page number/size are taken from the Pageable; ordering is fixed to
+     * modifiedAt DESC inside the repository query (client sort input is intentionally ignored).
+     */
+    @Transactional(readOnly = true)
+    public PageResponseDto<SchedulePageResponseDto> findSchedulePage(Pageable pageable) {
+        Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        return PageResponseDto.from(scheduleRepository.findSchedulePage(unsorted));
     }
 
     /**
@@ -130,6 +147,8 @@ public class ScheduleService {
                 loginUserId,
                 "본인이 작성한 일정만 삭제할 수 있습니다."
         );
+        // FK-safe order: comments reference the schedule, so remove them before the schedule itself.
+        commentRepository.deleteAllByScheduleId(scheduleId);
         scheduleRepository.delete(schedule);
     }
 
