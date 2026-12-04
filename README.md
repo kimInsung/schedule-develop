@@ -535,7 +535,7 @@ erDiagram
 | **Method / URI** | `POST /api/schedules/{scheduleId}/comments` |
 | **세션 인증** | **필요** (세션의 `userId`를 댓글 작성자 `user_id`로 설정) |
 | **Path Variable** | `scheduleId` (`Long`, 필수): 댓글을 작성할 일정 ID |
-| **Request Body** | `contents` (필수, 댓글 내용) |
+| **Request Body** | `contents` (필수, 댓글 내용, **최대 500자**) |
 | **성공 Status Code** | `201 Created` |
 | **실패 Status Code** | `400 Bad Request` (댓글 내용 누락·공백·길이 초과)<br>`401 Unauthorized` (미로그인)<br>`404 Not Found` (대상 일정 미존재) |
 
@@ -620,9 +620,9 @@ erDiagram
 | **Method / URI** | `PATCH /api/comments/{commentId}` |
 | **세션 인증** | **필요** (세션의 `userId`와 댓글 작성자 `comment.user_id` 일치 검증) |
 | **Path Variable** | `commentId` (`Long`, 필수): 수정할 댓글 ID |
-| **Request Body** | `contents` (필수, 수정할 댓글 내용) |
+| **Request Body** | `contents` (필수, 수정할 댓글 내용, **최대 500자**) |
 | **성공 Status Code** | `200 OK` |
-| **실패 Status Code** | `400 Bad Request` (입력값 오류)<br>`401 Unauthorized` (미로그인)<br>`403 Forbidden` (작성자 외 타인이 수정 시도)<br>`404 Not Found` (댓글 미존재) |
+| **실패 Status Code** | `400 Bad Request` (입력값 오류·댓글 내용 500자 초과)<br>`401 Unauthorized` (미로그인)<br>`403 Forbidden` (작성자 외 타인이 수정 시도)<br>`404 Not Found` (댓글 미존재) |
 
 **Request JSON**
 ```json
@@ -666,7 +666,7 @@ erDiagram
 | `200 OK` | 조회·로그인·수정 성공 | 단건/전체/페이징 조회, 로그인, 유저·일정·댓글 수정 |
 | `201 Created` | 리소스 생성 성공 | 회원가입, 일정 생성, 댓글 생성 |
 | `204 No Content` | 본문 없는 처리 성공 | 로그아웃, 유저 삭제, 일정 삭제, 댓글 삭제 |
-| `400 Bad Request` | 잘못된 요청/검증 실패 | 필수값 누락·공백, 비밀번호 8자 미만, 이메일 형식 오류, 잘못된 페이징 파라미터 |
+| `400 Bad Request` | 잘못된 요청/검증 실패 | 필수값 누락·공백, 비밀번호 8자 미만, 이메일 형식 오류, 댓글 내용 500자 초과, 잘못된 페이징 파라미터 |
 | `401 Unauthorized` | 인증 실패 | 미로그인 상태에서 세션 필요 API 호출, 로그인 시 이메일/비밀번호 불일치 |
 | `403 Forbidden` | 인가 실패 | 로그인한 사용자가 타인의 유저·일정·댓글을 수정 또는 삭제 시도 |
 | `404 Not Found` | 리소스 미존재 | 존재하지 않는 `userId`, `scheduleId`, `commentId` 조회·수정·삭제 |
